@@ -24,6 +24,9 @@ are listed under their own heading.
   `warmup_s` seconds of distinct signal. It used to assume the windows were
   contiguous, which kept the warm-up running longer than needed after rejected
   windows.
+- The `warm-up x/y s` status text now shows the distinct seconds the decoder has
+  gathered (new read-only `OnlineDecoder.warmup_progress_s`) instead of counting
+  the warm-up windows as contiguous, which lagged behind after rejected windows.
 - Online decoding rejects every window that holds muscle activity, not only the
   windows that end while a burst is in progress: a burst that ended inside a
   window used to let that window be decoded. `JawClenchDetector.last_active`
