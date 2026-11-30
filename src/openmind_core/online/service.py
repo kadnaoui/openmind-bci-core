@@ -98,7 +98,6 @@ def run_online(
     last_latency = started
     n_blocks = n_windows = n_decoded = 0
     counts: dict[str, int] = {}
-    warmup_windows = 0
     waiting_for_reference = decoder.state == "calibrating"
 
     def send_commands(commands: list[Command], arrival: float) -> None:
@@ -111,11 +110,9 @@ def run_online(
         healthy = health.healthy
         state = decoder_state(decoder.state, healthy)
         if decoder.state == "calibrating":
-            config = decoder.config
-            span = 0.0
-            if warmup_windows:
-                span = (warmup_windows - 1) * config.step_s + config.window_s
-            text = f"warm-up {min(span, config.warmup_s):.0f}/{config.warmup_s:.0f} s"
+            target = decoder.config.warmup_s
+            done = min(decoder.warmup_progress_s, target)
+            text = f"warm-up {done:.0f}/{target:.0f} s"
         elif not healthy:
             text = f"no decoded window for {health.timeout_s:g} s"
         else:
@@ -136,7 +133,6 @@ def run_online(
                 n_windows += len(predictions)
                 ok = sum(1 for p in predictions if p.ok)
                 n_decoded += ok
-                warmup_windows += sum(1 for p in predictions if p.reason == "warmup")
                 health.observe(ok)
                 decisions: list[Decision] = accumulator.update(step)
                 send_commands(command_emitter.process(decisions), arrival)

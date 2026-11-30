@@ -232,7 +232,15 @@ def test_warmup_counts_distinct_samples_around_rejected_windows(aligned: tuple) 
     t = np.arange(round(1.0 * FS)) / FS
     data[round(5 * FS) : round(6 * FS), 2] += 1500 * np.sin(2 * np.pi * 10 * t) * np.hanning(len(t))
     decoder = OnlineDecoder(*aligned, STREAM, FS, OnlineConfig(warmup_s=10.0))
-    predictions, _ = push_in_blocks(decoder, as_stream(data))
+    stream = as_stream(data)
+    head, _ = push_in_blocks(decoder, stream[: round(8.0 * FS)])
+    assert decoder.state == "calibrating"
+    # The exposed progress is the distinct signal of the windows kept so far.
+    kept = [p for p in head if p.reason == "warmup"]
+    assert decoder.warmup_progress_s == pytest.approx(covered_samples(kept) / FS)
+    tail, _ = push_in_blocks(decoder, stream[round(8.0 * FS) :])
+    predictions = head + tail
+    assert decoder.warmup_progress_s == 0.0
     first_ok = next(i for i, p in enumerate(predictions) if p.ok)
     assert any(p.reason == "rejected" for p in predictions[:first_ok])
     used = [p for p in predictions[:first_ok] if p.reason == "warmup"]

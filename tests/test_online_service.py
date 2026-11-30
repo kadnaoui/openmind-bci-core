@@ -275,6 +275,53 @@ def test_warmup_then_running_and_reference_once() -> None:
     assert "degraded" not in states
 
 
+def test_warmup_text_counts_distinct_seconds_around_rejected_windows() -> None:
+    clock = Clock()
+    card = make_card("riemann")
+    decoder = OnlineDecoder(
+        Scripted(lambda i: (0.9, 0.05, 0.05)), card, CHANNELS, FS, OnlineConfig(warmup_s=6.0)
+    )
+    burst = np.zeros(round(1.0 * FS))
+    t = np.arange(len(burst)) / FS
+    burst = 1500 * np.sin(2 * np.pi * 10 * t) * np.hanning(len(t))
+
+    def stream() -> Iterator[tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]]:
+        for k, (samples, times) in enumerate(blocks(14.0, clock)):
+            start = k * BLOCK - round(2.0 * FS)  # burst from 2 s to 3 s
+            if 0 <= start < len(burst):
+                samples[:, 1] += burst[start : start + BLOCK]
+            yield samples, times
+
+    shown: list[tuple[str, float]] = []
+
+    def publish(message: Message) -> None:
+        if isinstance(message, Status) and message.state == "calibrating":
+            assert message.message is not None
+            shown.append((message.message, decoder.warmup_progress_s))
+
+    stats = run_online(
+        stream(),
+        publish,
+        decoder=decoder,
+        accumulator=EvidenceAccumulator(CLASSES),
+        command_emitter=CommandEmitter("P01", clock=clock),
+        status_emitter=StatusEmitter("scripted", "P01", clock=clock),
+        health=HealthMonitor(clock=clock),
+        latency=LatencyMeter(clock=clock),
+        clock=clock,
+    )
+    assert stats.windows > stats.decoded_windows > 0
+    assert decoder.state == "running"
+    # The text follows the decoder's own count of distinct seconds...
+    for text, progress in shown:
+        assert text == f"warm-up {min(progress, 6.0):.0f}/6 s"
+    # ...which keeps growing and nears the target just before the decoder runs
+    # (counting windows as contiguous would stall about 2 s short of it).
+    values = [int(re.match(r"warm-up (\d+)/", text).group(1)) for text, _ in shown]  # type: ignore[union-attr]
+    assert values == sorted(values)
+    assert values[-1] >= 5
+
+
 def test_reference_given_up_front_skips_warmup() -> None:
     received: list[Any] = []
     reference = Reference(np.eye(3) * 25.0, CHANNELS)

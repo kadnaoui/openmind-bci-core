@@ -189,6 +189,16 @@ class OnlineDecoder:
         return "calibrating" if self._needs_alignment and self._aligner is None else "running"
 
     @property
+    def warmup_progress_s(self) -> float:
+        """Seconds of distinct clean signal gathered for the alignment reference.
+
+        Counts the samples the accepted warm-up windows cover, without double
+        counting overlaps; it drives the decoder out of warm-up when it reaches
+        ``config.warmup_s``. Zero once the reference is known.
+        """
+        return self._warmup_samples / self.srate
+
+    @property
     def reference_covariance(self) -> FloatArray | None:
         """Reference covariance in use (to store in the profile), ``None`` before it is known."""
         return None if self._aligner is None else np.asarray(self._aligner.reference_)
