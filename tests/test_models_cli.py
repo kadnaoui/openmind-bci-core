@@ -47,6 +47,25 @@ def test_list_shows_every_model(registry: Path) -> None:
     assert all("KB" in line or " B" in line for line in lines[1:])
 
 
+def test_list_aligns_long_names(registry: Path, fitted) -> None:  # type: ignore[no-untyped-def]
+    long_name = "ts-lr-bnci2014_001-c-riemann-extra"
+    save_model(
+        fitted,
+        long_name,
+        MONTAGE_A_MI,
+        training={},
+        srate=125.0,
+        n_times=250,
+        architecture="ts-lr",
+    )
+    result = CliRunner().invoke(app, ["models", "list"])
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    starts = {line.index("ts-lr", len(line.split()[0])) for line in lines[1:]}
+    assert len(starts) == 1, lines  # the architecture column starts at the same place
+    assert lines[0].index("architecture") in starts
+
+
 def test_list_without_models(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENMIND_DATA_DIR", str(tmp_path))
     result = CliRunner().invoke(app, ["models", "list"])

@@ -199,14 +199,18 @@ def models_list() -> None:
     if not cards:
         typer.echo("no models")
         return
+    # Size the name and architecture columns to the longest value, like
+    # ``openmind-plug list-sources``: registry names are often longer than 24.
+    name_w = max(len("name"), *(len(card.name) for card in cards)) + 2
+    arch_w = max(len("architecture"), *(len(card.architecture) for card in cards)) + 2
     typer.echo(
-        f"{'name':<24}{'architecture':<14}{'classes':<9}{'alignment':<11}"
+        f"{'name':<{name_w}}{'architecture':<{arch_w}}{'classes':<9}{'alignment':<11}"
         f"{'channels':<10}{'size':<11}created"
     )
     for card in cards:
         size = _size(model_size(card.name))
         typer.echo(
-            f"{card.name:<24}{card.architecture:<14}{len(card.classes):<9}"
+            f"{card.name:<{name_w}}{card.architecture:<{arch_w}}{len(card.classes):<9}"
             f"{card.alignment or '-':<11}{len(card.channels):<10}{size:<11}{card.created or '-'}"
         )
 

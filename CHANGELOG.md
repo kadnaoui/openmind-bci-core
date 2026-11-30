@@ -40,7 +40,6 @@ are listed under their own heading.
 
 - Channel label normalization is public: `openmind_core.channels.normalize_label`
   replaces the private `online.decoder._normalize`, which calibration imported.
-
 - Decoding channels default to montage C (eight electrodes, with `CPz`) instead of
   `MONTAGE_A_MI` (seven): `load_epochs` and `epochs_from_raw`. `MONTAGE_A_MI`
   stays exported, and `--channels A` still trains on seven electrodes. Fp1 is
@@ -51,7 +50,6 @@ are listed under their own heading.
 - `openmind-core models list|show|delete` to inspect the model registry (card,
   classes, alignment, channels, size), with `delete_model` and `model_size` in
   `openmind_core.models.registry`.
-
 - Documentation: `docs/architecture.md` (packages, data flow, offline and online
   pipeline, data on disk) and `docs/train-your-model.md` (train, register, run
   online, bring your own classifier, personalisation, sharing rules).
