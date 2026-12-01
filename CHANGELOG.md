@@ -40,6 +40,9 @@ are listed under their own heading.
 
 - Channel label normalization is public: `openmind_core.channels.normalize_label`
   replaces the private `online.decoder._normalize`, which calibration imported.
+- The epoch check of the deep models is public: `openmind_core.models.deep.as_epochs`
+  replaces the private `_as_epochs`, which the foundation model imported. A test
+  now refuses any private name imported from another module of the package.
 - Decoding channels default to montage C (eight electrodes, with `CPz`) instead of
   `MONTAGE_A_MI` (seven): `load_epochs` and `epochs_from_raw`. `MONTAGE_A_MI`
   stays exported, and `--channels A` still trains on seven electrodes. Fp1 is

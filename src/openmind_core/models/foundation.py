@@ -50,7 +50,7 @@ from braindecode.models.labram import LABRAM_CHANNEL_ORDER
 from scipy.signal import resample_poly
 from torch import nn
 
-from openmind_core.models.deep import DeepClassifier, _as_epochs
+from openmind_core.models.deep import DeepClassifier, as_epochs
 
 logger = logging.getLogger(__name__)
 
@@ -141,7 +141,7 @@ class FoundationClassifier(DeepClassifier):
 
     def fit(self, X: npt.ArrayLike, y: npt.ArrayLike) -> FoundationClassifier:
         """Build the network and train ``fit_strategy`` on epochs ``X``, labels ``y``."""
-        data = _as_epochs(X)
+        data = as_epochs(X)
         labels = np.asarray(y)
         names = self._check_channels(data.shape[1])
         if self.fit_strategy not in FIT_STRATEGIES:

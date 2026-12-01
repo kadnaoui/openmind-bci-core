@@ -22,24 +22,22 @@ def test_different_labels_keep_different_keys() -> None:
     assert normalize_label("Cz") == normalize_label("CZ")
 
 
-def _subpackage(module: str) -> str:
-    """``openmind_core.online.decoder`` -> ``online``."""
-    parts = module.split(".")
-    return parts[1] if len(parts) > 1 else ""
+def _module_name(path: Path) -> str:
+    """``src/openmind_core/online/decoder.py`` -> ``openmind_core.online.decoder``."""
+    parts = ("openmind_core", *path.relative_to(SRC).with_suffix("").parts)
+    return ".".join(parts).removesuffix(".__init__")
 
 
-def test_no_private_name_is_imported_across_subpackages() -> None:
+def test_no_private_name_is_imported_across_modules() -> None:
     offenders = []
     for path in SRC.rglob("*.py"):
-        here = _subpackage(
-            ".".join(("openmind_core", *path.relative_to(SRC).with_suffix("").parts))
-        )
+        here = _module_name(path)
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             module = (node.module or "") if isinstance(node, ast.ImportFrom) else ""
-            if module.startswith("openmind_core") and _subpackage(module) != here:
+            if module.startswith("openmind_core") and module != here:
                 offenders += [
-                    f"{path.relative_to(SRC)}: {node.module}.{alias.name}"
+                    f"{path.relative_to(SRC)}: {module}.{alias.name}"
                     for alias in node.names
                     if alias.name.startswith("_") and not alias.name.startswith("__")
                 ]
