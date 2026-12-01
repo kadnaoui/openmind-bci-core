@@ -185,7 +185,7 @@ class DeepClassifier(ClassifierMixin, BaseEstimator):  # type: ignore[misc]
 
     def fit(self, X: npt.ArrayLike, y: npt.ArrayLike) -> DeepClassifier:
         """Train a new network on epochs ``X`` and labels ``y``."""
-        data = _as_epochs(X)
+        data = as_epochs(X)
         labels = np.asarray(y)
         self.classes_ = np.unique(labels)
         if len(self.classes_) < 2:
@@ -204,7 +204,7 @@ class DeepClassifier(ClassifierMixin, BaseEstimator):  # type: ignore[misc]
 
     def predict_proba(self, X: npt.ArrayLike) -> npt.NDArray[np.float64]:
         """Class probabilities, columns in the order of ``classes_``."""
-        logits = self._logits(self._normalize(_as_epochs(X)))
+        logits = self._logits(self._normalize(as_epochs(X)))
         return np.asarray(torch.softmax(logits, dim=1).numpy(), dtype=np.float64)
 
     def predict(self, X: npt.ArrayLike) -> npt.NDArray[Any]:
@@ -257,7 +257,7 @@ class DeepClassifier(ClassifierMixin, BaseEstimator):  # type: ignore[misc]
         if not hasattr(self, "module_"):
             raise ValueError("the model is not trained")
         tuned = copy.deepcopy(self)
-        data = _as_epochs(X)
+        data = as_epochs(X)
         if len(data) == 0:
             return tuned
         labels = np.asarray(y)
@@ -436,7 +436,12 @@ def _set_training(module: nn.Module, names: tuple[str, ...] | None) -> None:
             child.train()
 
 
-def _as_epochs(X: npt.ArrayLike) -> npt.NDArray[np.float32]:
+def as_epochs(X: npt.ArrayLike) -> npt.NDArray[np.float32]:
+    """Return ``X`` as a float32 array of shape ``(n_epochs, n_channels, n_times)``.
+
+    Raises:
+        ValueError: if ``X`` does not have three dimensions.
+    """
     data = np.asarray(X, dtype=np.float32)
     if data.ndim != 3:
         raise ValueError(f"expected (n_epochs, n_channels, n_times), got shape {data.shape}")
